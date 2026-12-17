@@ -12,11 +12,12 @@ FEEDS = [
         "url": "https://eurisy.eu",
         "article_selector": "h2",
     },
-    {
+        {
+        "type": "plone_api",
         "filename": "copernicus-land.xml",
         "title": "Copernicus Land Monitoring Service News",
-        "url": "https://copernicus.eu",
-        "article_selector": "a[href*='/en/news/']",
+        "url": "https://land.copernicus.eu" + "/en/news",
+        "api_url": "https://land.copernicus.eu" + "/++api++/en/news",
     },
 ]
 
