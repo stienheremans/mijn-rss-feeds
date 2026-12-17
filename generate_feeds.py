@@ -9,7 +9,7 @@ FEEDS = [
     {
         "filename": "eurisy.xml",
         "title": "Eurisy Highlights",
-        "url": "https://eurisy.eu",
+        "url": "https://www.eurisy.eu/highlights/",
         "article_selector": "h2",
     },
 ]
@@ -17,7 +17,6 @@ FEEDS = [
 def extract_date(container):
     if container:
         text = container.get_text(" ", strip=True)
-        # Zoek naar patronen zoals "15 December 2026"
         match = re.search(r"\b(\d{1,2}\s+[A-Za-z]+\s+\d{4})\b", text)
         if match:
             try:
@@ -25,14 +24,13 @@ def extract_date(container):
                 return dt.replace(tzinfo=timezone.utc)
             except ValueError:
                 pass
-    # Als een website geen datum vermeldt, gebruik dan het ophaalmoment
     return datetime.now(timezone.utc)
 
 def build_feed(site):
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
     }
-    response = requests.get(site["url"], headers=headers, timeout=20)
+    response = requests.get(site["url"], headers=headers, timeout=(5, 10))
     soup = BeautifulSoup(response.text, "html.parser")
 
     fg = FeedGenerator()
@@ -66,7 +64,6 @@ def build_feed(site):
                 fe.id(href)
                 fe.pubDate(extract_date(container))
                 
-                # Voeg ook meteen de korte samenvatting toe als die er staat
                 p_tag = container.find("p") if container else None
                 if p_tag:
                     fe.description(p_tag.get_text(strip=True))
