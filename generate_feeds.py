@@ -17,9 +17,10 @@ FEEDS = [
         "type": "plone_api",
         "filename": "copernicus-land.xml",
         "title": "Copernicus Land Monitoring Service News",
-        "url": "https://copernicus.eu" + "/en/news",
-        "api_url": "https://copernicus.eu" + "/++api++/@search?portal_type=News%20Item&sort_on=effective&sort_order=descending&b_size=20&fullobjects=1",
+        "url": "https://land." + "copernicus.eu/en/news",
+        "api_url": "https://land." + "copernicus.eu/++api++/@search?portal_type=News%20Item&sort_on=effective&sort_order=descending&b_size=20&fullobjects=1",
     },
+
 ]
 
 def extract_date(container):
