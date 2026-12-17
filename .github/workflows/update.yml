@@ -26,4 +26,5 @@ jobs:
           git config --global user.email "action@github.com"
           git add feeds/
           git diff --staged --quiet || git commit -m "Update RSS feeds"
+          git pull --rebase
           git push
