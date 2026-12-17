@@ -18,8 +18,9 @@ FEEDS = [
         "filename": "copernicus-land.xml",
         "title": "Copernicus Land Monitoring Service News",
         "url": "https://land." + "copernicus.eu/en/news",
-        "api_url": "https://land." + "copernicus.eu/++api++/@search?portal_type=News%20Item&sort_on=effective&sort_order=descending&b_size=20&fullobjects=1",
+        "api_url": "https://land." + "copernicus.eu/++api++/@search?portal_type=News%20Item&sort_on=effective&sort_order=descending&b_size=20&metadata_fields=effective&metadata_fields=description",
     },
+
 
 ]
 
