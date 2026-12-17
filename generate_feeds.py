@@ -7,43 +7,33 @@ import re
 
 FEEDS = [
     {
+        "type": "html",
         "filename": "eurisy.xml",
         "title": "Eurisy Highlights",
-        "url": "https://eurisy.eu",
+        "url": "https://eurisy.eu" + "/highlights/",
         "article_selector": "h2",
     },
-        {
+    {
         "type": "plone_api",
         "filename": "copernicus-land.xml",
         "title": "Copernicus Land Monitoring Service News",
-        "url": "https://land.copernicus.eu" + "/en/news",
-        "api_url": "https://land.copernicus.eu" + "/++api++/en/news",
+        "url": "https://copernicus.eu" + "/en/news",
+        "api_url": "https://copernicus.eu" + "/++api++/@search?portal_type=News%20Item&sort_on=effective&sort_order=descending&b_size=20&fullobjects=1",
     },
 ]
 
 def extract_date(container):
     if container:
         text = container.get_text(" ", strip=True)
-        # Formaat 1: "15 December 2026" (Eurisy)
         match_en = re.search(r"\b(\d{1,2}\s+[A-Za-z]+\s+\d{4})\b", text)
         if match_en:
             try:
                 return datetime.strptime(match_en.group(1), "%d %B %Y").replace(tzinfo=timezone.utc)
             except ValueError:
                 pass
-        # Formaat 2: "16.12.2026" (Copernicus Land)
-        match_dot = re.search(r"\b(\d{2}\.\d{2}\.\d{4})\b", text)
-        if match_dot:
-            try:
-                return datetime.strptime(match_dot.group(1), "%d.%m.%Y").replace(tzinfo=timezone.utc)
-            except ValueError:
-                pass
     return datetime.now(timezone.utc)
 
-def build_feed(site):
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    }
+def build_html_feed(site, headers):
     response = requests.get(site["url"], headers=headers, timeout=(5, 15))
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
@@ -55,13 +45,8 @@ def build_feed(site):
 
     seen_links = set()
     for tag in soup.select(site["article_selector"]):
-        link_tag = tag if tag.name == "a" else (tag.find("a") or tag.find_parent("a"))
         title = tag.get_text(strip=True)
-
-        # Sla lege afbeeldingslinks over (zoals bij Copernicus Land)
-        if not title or len(title) < 10:
-            continue
-
+        link_tag = tag.find("a") or tag.find_parent("a")
         container = tag.parent
         for _ in range(4):
             if container:
@@ -71,7 +56,7 @@ def build_feed(site):
                     break
                 container = container.parent
 
-        if link_tag and link_tag.get("href"):
+        if link_tag and link_tag.get("href") and title:
             href = requests.compat.urljoin(site["url"], link_tag["href"])
             if href not in seen_links and href != site["url"]:
                 seen_links.add(href)
@@ -80,18 +65,57 @@ def build_feed(site):
                 fe.link(href=href)
                 fe.id(href)
                 fe.pubDate(extract_date(container))
+                if container and container.find("p"):
+                    fe.description(container.find("p").get_text(strip=True))
 
-                p_tag = container.find("p") if container else None
-                if p_tag:
-                    fe.description(p_tag.get_text(strip=True))
+    print(f"Succes (HTML): {site['filename']} ({len(seen_links)} artikelen)")
+    return fg
 
-    print(f"Succes: {site['filename']} ({len(seen_links)} artikelen)")
-    os.makedirs("feeds", exist_ok=True)
-    fg.rss_file(f"feeds/{site['filename']}")
+def build_plone_feed(site, headers):
+    api_headers = {**headers, "Accept": "application/json"}
+    response = requests.get(site["api_url"], headers=api_headers, timeout=(5, 15))
+    response.raise_for_status()
+    data = response.json()
+
+    fg = FeedGenerator()
+    fg.title(site["title"])
+    fg.link(href=site["url"], rel="alternate")
+    fg.description(f"Automatische RSS-feed voor {site['title']}")
+
+    items = data.get("items", [])
+    for item in items:
+        title = item.get("title")
+        href = item.get("@id", "").replace("/++api++", "")
+        if title and href:
+            fe = fg.add_entry()
+            fe.title(title)
+            fe.link(href=href)
+            fe.id(href)
+            if item.get("description"):
+                fe.description(item["description"])
+            date_str = item.get("effective") or item.get("created")
+            if date_str:
+                try:
+                    fe.pubDate(datetime.fromisoformat(date_str.replace("Z", "+00:00")))
+                except ValueError:
+                    fe.pubDate(datetime.now(timezone.utc))
+            else:
+                fe.pubDate(datetime.now(timezone.utc))
+
+    print(f"Succes (API): {site['filename']} ({len(items)} artikelen)")
+    return fg
 
 if __name__ == "__main__":
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    }
+    os.makedirs("feeds", exist_ok=True)
     for site in FEEDS:
         try:
-            build_feed(site)
+            if site.get("type") == "plone_api":
+                fg = build_plone_feed(site, headers)
+            else:
+                fg = build_html_feed(site, headers)
+            fg.rss_file(f"feeds/{site['filename']}")
         except Exception as e:
             print(f"Fout bij {site['title']}: {e}")
