@@ -7,7 +7,7 @@ FEEDS = [
     {
         "filename": "eurisy.xml",
         "title": "Eurisy Highlights",
-        "url": "https://eurisy.eu",
+        "url": "https://www.eurisy.eu/highlights/",
         "article_selector": "h2",
     },
 ]
