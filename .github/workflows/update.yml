@@ -2,8 +2,8 @@ name: Update RSS Feeds
 
 on:
   schedule:
-    - cron: '0 8,18 * * *' # Draait elke dag om 08:00 en 18:00 UTC
-  workflow_dispatch:       # Zorgt dat je hem ook handmatig met 1 klik kunt starten
+    - cron: '0 8,18 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -12,10 +12,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.11'
+          python-version: '3.12'
       - name: Installeer packages
         run: pip install requests beautifulsoup4 feedgen
       - name: Genereer feeds
@@ -25,5 +25,5 @@ jobs:
           git config --global user.name "GitHub Action"
           git config --global user.email "action@github.com"
           git add feeds/
-          git commit -m "Update RSS feeds" || exit 0
+          git diff --staged --quiet || git commit -m "Update RSS feeds"
           git push
